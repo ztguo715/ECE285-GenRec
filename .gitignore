@@ -1,0 +1,26 @@
+# External data and pretrained artifacts
+data/
+downloaded_models/
+
+# Generated experiment artifacts
+Graph/hidden_states/
+Graph/logits/
+Graph/negative_samples/
+Graph/debug_data/
+*.pt
+*.pth
+*.npy
+*.npz
+
+# Runtime output
+logs/
+checkpoints/
+runs/
+*.log
+
+# Python/editor caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.idea/
+.vscode/
