@@ -1,0 +1,270 @@
+{
+  "baseline_commit": "fd7be98c0dc0a085f03bfae4b693e1b4af6ce08d",
+  "evidence_level": "SCOPED_VERIFICATION",
+  "excluded_untracked_count": 0,
+  "metrics": {
+    "bytes_read": 21083030,
+    "cache_hits": 0,
+    "elapsed_ms": 60.787,
+    "files_hashed": 30,
+    "files_scanned": 30,
+    "reason_for_full_fallback": null
+  },
+  "records": [
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "c5172726fae3fb5c71933de0f62d630d5f0ef6e3977265d29d4f4694acabf734",
+      "kind": "file",
+      "path": "project/final/RESULTS.md"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "e95cc810f4fec99b542b3c0cbeff7223b373e33c071d5f21a7a2d57b14a865e4",
+      "kind": "file",
+      "path": "project/final/common.py"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "96aad0cf1496a8ffef31bf1ca3a0d1033ca49473dff46b2c2dc27763224f9453",
+      "kind": "file",
+      "path": "project/final/data/Instruments.zip"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "1a859b8df549b727911971c6efd8097ecd97e2b436dc3582261ac903a0de56e4",
+      "kind": "file",
+      "path": "project/final/evaluate.py"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "4be2342b11287a6f79c6543afb12cab6491cf667dfc5e55ad6f6ca083feeb469",
+      "kind": "file",
+      "path": "project/final/protocol.md"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "75546c841b247ba339787cc4547d99c9143b457ea2897185db22d0890f796a38",
+      "kind": "file",
+      "path": "project/final/results/bank.pt"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "db88515879e35637b5d4afaa6f2c5971c52f78f80c2b083ac2516dce273f01d8",
+      "kind": "file",
+      "path": "project/final/results/cvae_11.pt"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "fada05f6e858657b9679324098e6a268d94da1c756f70275d8509e69e4ce0e90",
+      "kind": "file",
+      "path": "project/final/results/cvae_22.pt"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "e27e6795a7593550e50aea486feecf317588f318a5e12e476f152cbb417961d1",
+      "kind": "file",
+      "path": "project/final/results/cvae_33.pt"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "6e15f61aaa2068d8561f66f98c0061e67ef62ff9a27c9be822dfae67b6290d6f",
+      "kind": "file",
+      "path": "project/final/results/data_stats.json"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "621f1620b9b988acfc0f01fd837d8b6da9a889880ba2d0111fb0e753d8f78c0d",
+      "kind": "file",
+      "path": "project/final/results/det_11.pt"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "6f8c6af0861747ac662ec8cee7c3dbce092e1d61f3d6a351078440507b3d1ab2",
+      "kind": "file",
+      "path": "project/final/results/det_22.pt"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "ee725d5ec322defc5f49ff40e8f41e60e27deae68d85b44e84d2b5720a6ed624",
+      "kind": "file",
+      "path": "project/final/results/det_33.pt"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "d260d7113fbed10ca70ca2b7b1ec4adadabcaf93ac15bbf366838e2716d4bf45",
+      "kind": "file",
+      "path": "project/final/results/evaluation.log"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "6aad3de1016a1b6739620ff46e71bec51e2fb3d462d3182289128ce6ab277a9a",
+      "kind": "file",
+      "path": "project/final/results/frozen_inputs.json"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "3dc253f39756b0e2a4845a2c78a6bc1023a5a92822ce6f23fe6451cbea936973",
+      "kind": "file",
+      "path": "project/final/results/instruments_results.png"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "d711510712ee6367378a7366a80a0f5873a7ef18325bd1b5eaaead09e24a9829",
+      "kind": "file",
+      "path": "project/final/results/metrics_by_seed.csv"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "26808f983097b4137c848c97594e4eae4ea7d742803c06e4aebc69a79437ec17",
+      "kind": "file",
+      "path": "project/final/results/panels.npz"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "201d694bfe4a23bcd624d06eb14bd06c7218151e219fa391e4f51070f6a21c33",
+      "kind": "file",
+      "path": "project/final/results/predictions.npz"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "7f11cf14e84422b8a56b8a19fcbfcfce57d48218f8b9aaa8a18161841fdf689f",
+      "kind": "file",
+      "path": "project/final/results/projection.log"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "ccc88b6d5e28cbe519e64e57777100e66dcd721bef61dcdc49d6fdf4efd39359",
+      "kind": "file",
+      "path": "project/final/results/projection_history.json"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "479a899496f48d00f61e4bf6357fb7cf54ebbd694862ae360a53e7400bafff11",
+      "kind": "file",
+      "path": "project/final/results/summary.json"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "82d2614b2fb8e1a5c2c7293068a48f13b40895a193e6132a76129ebeb1fc0c44",
+      "kind": "file",
+      "path": "project/final/results/teacher.log"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "a2614be907ff28ee80a7415d7b3a70420dcae724c2a027a3631ce9f3d981945d",
+      "kind": "file",
+      "path": "project/final/results/teacher.pt"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "e0285f70a9024f05b2b66778988be4e7d7332c0cfa8676b716f32e5658540874",
+      "kind": "file",
+      "path": "project/final/results/teacher_history.json"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "a4f0da78924cfa46b7135ef74cf79566ce6e6c70ea3b4181b8ea4d60846c5cd8",
+      "kind": "file",
+      "path": "project/final/results/timing.json"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "6ac999f4df448ca764c3eb7334210165c2d73bc6d7ab94e02472fed52ec2a8e6",
+      "kind": "file",
+      "path": "project/final/retrieval.py"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "a27addb2bbacebb4605ead9149aff46dc59f1ffba37dc6664f01b6b72a5b9081",
+      "kind": "file",
+      "path": "project/final/summarize.py"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "08d898a22c911c351b4dc9604e7bde1f7b751153e8f49797f0d8e431b275ec19",
+      "kind": "file",
+      "path": "project/final/train_projection.py"
+    },
+    {
+      "algorithm": "sha256",
+      "cache_hit": false,
+      "delta_layers": [],
+      "digest": "baac3f3b9fd029b1e81aa6a07474a3efe8a6319eb50046ea7700a477f85fce1d",
+      "kind": "file",
+      "path": "project/final/train_teacher.py"
+    }
+  ],
+  "repository_wide": false,
+  "schema_version": 1,
+  "scope_digest_sha256": "b49d1c992fe498d901e554eaaf56f4ddd5d0d714d881425ff052e0d36ebec815",
+  "scopes": {
+    "final_repository": [],
+    "frozen_asset": [],
+    "read": [
+      "project/final"
+    ],
+    "write": [
+      "project/final"
+    ]
+  },
+  "stage": "phase_boundary",
+  "status": "PASS"
+}

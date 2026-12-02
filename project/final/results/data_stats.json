@@ -1,0 +1,13 @@
+{
+  "users": 24772,
+  "items": 9922,
+  "events": 206153,
+  "training_events": 156609,
+  "unique_codes": 9897,
+  "colliding_items": 48,
+  "split_examples": {
+    "train": 131837,
+    "valid": 2048,
+    "test": 4096
+  }
+}

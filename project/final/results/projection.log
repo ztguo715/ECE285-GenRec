@@ -1,0 +1,6 @@
+det_11 validation best 0.2353515625
+cvae_11 validation best 0.2275390625
+det_22 validation best 0.236328125
+cvae_22 validation best 0.22607421875
+det_33 validation best 0.23583984375
+cvae_33 validation best 0.22412109375
