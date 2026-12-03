@@ -232,3 +232,19 @@ The machine was slower in absolute terms than during Section 5, so use these num
 compare ratios only. The mixture costs ~1.5× its matched exhaustive control and ~1.8× d2 enumeration. Both exhaustive
 scorers (`mdn.Shortlist`) loop over users and groups in Python, while d2 enumeration is batched, so part of their cost is
 implementation overhead; the mixture-vs-control ratio is the like-for-like comparison.
+
+## 9. Capacity-matched control for the vMF mixture
+
+`capacity.py` trains the mixture network (two 192-unit hidden layers) with K=1. With one component the loss is
+κ(1 − cos) and the item score is the cosine, so this is cosine regression with the mixture's architecture. Same training,
+validation selection and exhaustive scoring as `mdn.py`; three seeds.
+
+| k=8, M=300 unless noted | Regression (96–128–48) | Regression (mixture net, K=1) | vMF mixture K=64 |
+|---|---:|---:|---:|
+| Stage-1 Recall@300 | 20.55 | 20.70 | **23.01** |
+| Stage-1, k=32, M=100 | 14.53 | 14.87 | **15.35** |
+| In-group MRR | 0.226 | 0.222 | **0.248** |
+| In-group top-10 | 0.391 | 0.403 | **0.453** |
+| Final Recall@10 | 8.19 | 8.12 | 8.10 |
+
+Capacity accounts for 0.15 of the mixture's 2.46-point Stage-1 gain; the remaining 2.31 points come from the mixture itself.
