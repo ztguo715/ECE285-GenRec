@@ -1,4 +1,6 @@
-# Follow-up diagnostics and ablations (Dec 1)
+# Follow-up diagnostics and ablations
+
+[Adopted final report](../report/Generative_Latent_Projection.pdf) · [Paper-to-results index](../README.md)
 
 These experiments reuse the frozen teacher, prototype bank, projector checkpoints and fixed panels in `../results/`.
 New models (β/prior ablations, d2 projector) are trained exactly like `train_projection.py` (12 epochs, AdamW 1.5e-3,
@@ -8,6 +10,7 @@ All runs are CPU-only and take seconds to a few minutes.
 Run from `project/final` with the archive at `data/Instruments.zip`:
 
 ```sh
+mkdir -p ablation
 PYTHONPATH=. python diagnostics/diag.py test 8,32 50,100,300   # baselines + (k, M) grid
 PYTHONPATH=. python diagnostics/latent_diag.py                  # KL, active units, posterior vs prior, best-of-S
 PYTHONPATH=. python diagnostics/lme_probe.py valid              # max vs log-mean-exp aggregation (validation)
@@ -16,18 +19,24 @@ for b in 0.3 1.0; do PYTHONPATH=. python diagnostics/ablate.py $b std; done
 PYTHONPATH=. python diagnostics/d2_diag.py && PYTHONPATH=. python diagnostics/d2_final.py
 PYTHONPATH=. python diagnostics/optional.py          # verifier agreement + final metrics at k=8/32
 PYTHONPATH=. python diagnostics/mdn.py && PYTHONPATH=. python diagnostics/mdn_extra.py && PYTHONPATH=. python diagnostics/mdn_k64.py
-python diagnostics/make_figs.py   # expects the json files next to it (see results/)
+PYTHONPATH=. python diagnostics/capacity.py  # K=1 control
+# After training the d2 and K=64 projectors, retain each timing run separately:
+for run in 1 2 3; do
+  PYTHONPATH=. python diagnostics/timing_all.py || exit 1
+  cp ablation/timing_all.json "ablation/timing_run_${run}.json"
+done
+python diagnostics/make_figs.py   # redraw Figure 1 from the committed JSONs
 ```
 
 Numbers are test-panel means over three projector seeds (4,096 users). Original setting: gate k=8, R=64, M=300.
 
 ## 1. The original setting barely exercises the projector
 
-The 8 admitted first-token groups contain only ~484 indexed items on average (median group size 49), and 300 are kept.
+After taking up to 64 neighbors per group, deterministic retrieval pools about 484 items per user across the eight admitted groups and keeps 300. The 484 count is measured after per-group pruning.
 
 | Stage-1 Recall@M (%) | k=8, M=50 | k=8, M=100 | k=8, M=300 | k=32, M=50 | k=32, M=100 | k=32, M=300 |
 |---|---:|---:|---:|---:|---:|---:|
-| Candidate pool size | 484 | 484 | 484 | 1,817 | 1,817 | 1,817 |
+| Deterministic pool after per-group pruning | 484 | 484 | 484 | 1,817 | 1,817 | 1,817 |
 | Gate only (no projector, rank by log p(d1)) | 7.89 | 11.06 | 19.19 | 7.89 | 11.06 | 19.19 |
 | Random directions | 2.76 | 5.05 | 11.18 | 3.17 | 5.00 | 10.94 |
 | Deterministic | 10.10 | 13.20 | 21.04 | 10.81 | 14.75 | 24.80 |
@@ -175,13 +184,12 @@ Mean over projector seeds; beam: Recall@10 8.72%, NDCG@10 6.41%.
 | | d2 enumeration | 29.91 | 100.0 | 99.7 | 8.91 | 6.52 |
 | | vMF mixture K=64 | 25.51 | 93.0 | – | 8.69 | 6.43 |
 
-* At k=8 every method's shortlist misses ~24% of beam's top-10, and **all** of those misses have a first token outside the
-  top-8 gate (0% are missing from the bank). The gate, not within-gate selection, caps final quality at k=8.
+* At k=8, d2 enumeration misses about 24% of beam's top ten. Deterministic retrieval misses about 29%, and CVAE misses about 33%. Gate exclusions and selection within admitted groups both matter.
 * Widening the gate fixes this: at k=32 the two-step prior and d2 enumeration contain beam's top-10 for 92–100% of users, and
   final Recall@10 reaches 8.9–9.0%, slightly **above** width-20 beam (8.72%), because exact reranking of the shortlist is a
   better search than an approximate beam.
 * Stage-1 gains beyond the verifier's top-10 do not move Recall@10 (d2 enumeration: Stage-1 29.9% vs 25.5%, same Recall@10).
-* One standard error of Recall@10 on 4,096 users is ≈0.44 points, so final-metric differences under ~0.5 points are noise.
+* The marginal standard error of Recall@10 on 4,096 users is about 0.44 points. Use paired user-level differences to assess comparisons on the same panel.
 
 ### 7b. Discrete-latent generative projector: vMF mixture density network
 
@@ -243,8 +251,8 @@ validation selection and exhaustive scoring as `mdn.py`; three seeds.
 |---|---:|---:|---:|
 | Stage-1 Recall@300 | 20.55 | 20.70 | **23.01** |
 | Stage-1, k=32, M=100 | 14.53 | 14.87 | **15.35** |
-| In-group MRR | 0.226 | 0.222 | **0.248** |
+| In-group MRR | 0.226 | 0.222 | **0.247** |
 | In-group top-10 | 0.391 | 0.403 | **0.453** |
 | Final Recall@10 | 8.19 | 8.12 | 8.10 |
 
-Capacity accounts for 0.15 of the mixture's 2.46-point Stage-1 gain; the remaining 2.31 points come from the mixture itself.
+Changing the regression trunk adds 0.15 points. K=64 exceeds K=1 by 2.31 points at the same trunk width and depth; the output heads differ in size.

@@ -3,11 +3,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from pathlib import Path
 W = Path(__file__).resolve().parent
-diag = json.load(open(W / "diag_test_8-32_50-100-300.json"))
-lat = json.load(open(W / "latent_diag_test.json"))
-d2 = json.load(open(W / "ablation/d2_diag.json"))
-d2f = json.load(open(W / "ablation/d2_final.json"))
-mdn = json.load(open(W / "ablation/mdn_k64.json"))
+RESULTS = W / "results"
+diag = json.load(open(RESULTS / "diag_test_8-32_50-100-300.json"))
+lat = json.load(open(RESULTS / "latent_diag_test.json"))
+d2 = json.load(open(RESULTS / "d2_diag.json"))
+mdn = json.load(open(RESULTS / "mdn_k64.json"))
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN = "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"
 GRAY, INK, INK2 = "#9c9c9c", "#1f1f1f", "#5c5c5c"
 plt.rcParams.update({"font.size": 8, "axes.edgecolor": "#cfcfcf", "axes.labelcolor": INK, "xtick.color": INK2,
@@ -41,7 +41,7 @@ ax = axes[1]
 betas = [("0.1", "learned"), ("0.3", "learned"), ("1.0", "learned"), ("3.0", "learned"), ("10.0", "learned")]
 xs, ys = [], []
 for b, p in betas:
-    r = json.load(open(W / f"ablation/beta{b}_{p}.json"))
+    r = json.load(open(RESULTS / f"beta{b}_{p}.json"))
     xs.append(np.mean([r[s]["mrr_posterior_mean"] for s in r])); ys.append(100 * np.mean([r[s]["test_k8_M300_S4"] for s in r]))
 ax.plot(xs, ys, color=ORANGE, lw=2, marker="o", ms=5, zorder=3, markeredgecolor="white", markeredgewidth=1)
 for x, y, (b, _) in zip(xs, ys, betas):
