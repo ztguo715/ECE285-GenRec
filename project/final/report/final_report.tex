@@ -1,0 +1,221 @@
+\documentclass{article}
+\usepackage[preprint,nonatbib]{neurips_2026}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,booktabs,graphicx,url}
+\usepackage[hidelinks]{hyperref}
+\makeatletter\renewcommand{\@noticestring}{UC San Diego \enspace$\cdot$\enspace ECE 285 Deep Generative Models \enspace$\cdot$\enspace Final project report}\makeatother
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\unit}{\operatorname{unit}}
+\newcommand{\KL}{\operatorname{KL}}
+\title{Generative Latent Projection for Fast\\Retrieve-then-Verify Recommendation}
+\author{Zitian Guo\\UC San Diego\\\texttt{zig005@ucsd.edu}\And
+Yixian Wang\\UC San Diego\\\texttt{yiw257@ucsd.edu}\And
+Minghong Sun\\UC San Diego\\\texttt{mis039@ucsd.edu}}
+\begin{document}
+\maketitle
+\begin{abstract}
+A recommender gets one shortlist even when a user's history supports several plausible next items. We study whether a generative projector can use that budget better than a single predicted direction. In a controlled synthetic catalog, conditional variational sampling improves Recall@4 by up to 18.13 percentage points when distractors cluster around the conditional mean. On 4,096 held-out Amazon Instruments users, the same approach yields 20.04\% candidate Recall@300, below deterministic projection at 21.04\%. A 64-component von Mises--Fisher mixture raises candidate recall from 20.55\% to 23.01\% under matched exhaustive scoring. After reranking, its Recall@10 is 8.10\%, compared with 8.19\% for the matched deterministic model and 8.72\% for direct beam search. Beam has the lowest measured latency on our small teacher. End-to-end mixture latency remains unmeasured. The results locate a benefit of discrete latent modeling at candidate selection and show where that benefit is lost before recommendation.
+\end{abstract}
+
+\section{The decision a projector has to make}
+A generative recommender such as TIGER represents an item by a short sequence of semantic ID tokens and predicts them in order~\cite{tiger}. An early prefix can admit many possible completions. Beam search carries promising prefixes forward. Our alternative spends a fixed candidate budget up front. It predicts one or more directions in the teacher's hidden-state space, retrieves nearby catalog items, and asks the frozen teacher to score their complete IDs. The projector determines which items the verifier ever sees.
+
+The midterm proposed that a single direction could fall between plausible next items~\cite{midterm}. This intuition gives two testable predictions. First, if unrelated items occupy the region around the average, several learned directions can recover targets lost by cosine regression. Second, on real histories, a useful generator must allocate probability to the \emph{right} alternatives before the target is known. Good reconstruction after observing the target only tests the decoder and recognition network together. It leaves the second prediction open.
+
+We evaluate these predictions with a continuous conditional variational autoencoder (CVAE) and a discrete mixture density network. They predict the same training-derived item representation and share the same verifier. The synthetic experiment varies the geometry while holding the decision rule fixed. The recommendation experiment measures separately whether the true item enters a shortlist, survives reranking, and what the search costs. Fast retrieval was a design goal. We test that goal with end-to-end batch measurements against direct beam search. Throughout, a ``point'' denotes a percentage point.
+
+\newpage
+\section{From a future state to an item shortlist}
+Write $U$ for history, $Y$ for the next item and $d(i)=(d_1,d_2,d_3,d_4)$ for an item's semantic ID. Let $h_3$ denote the frozen decoder state \emph{predicting} $d_3$, after consuming $d_1,d_2$. For item $i$, average $h_3$ across its training occurrences to obtain $b_i$. Subtract the unweighted mean of $b_j$ over training-supported items in its first-token group $G_a$, and normalize the residual to obtain $v_i$. Items with no usable residual have no prototype. The projector models $V=v_Y$ from $c_a=[h(U);e(a)]$, the history representation and the embedding of a hypothesized first token. The target thus retains item-level structure from future states while averaging away within-item contextual variation.
+
+\paragraph{Continuous latent.}
+Following conditional variational inference~\cite{vae,cvae}, separate MLPs parameterize diagonal Gaussians $p_\psi(z\mid c)$ and $q_\phi(z\mid v,c)$, each with eight latent dimensions. A decoder maps $[c;z]$ to the unit direction $u_\theta$. With a fixed-concentration spherical likelihood proportional to $\exp(\kappa u_\theta^\top v)$, we minimize
+\begin{equation}
+ \mathcal J_\beta=\kappa\,\E_{z\sim q_\phi}[1-u_\theta(c,z)^\top v]
+     +\beta\,\KL\!\left(q_\phi(z\mid v,c)\,\|\,p_\psi(z\mid c)\right),\qquad \kappa=20 .
+ \label{eq:loss}
+\end{equation}
+At $\beta=1$ this is the negative evidence lower bound up to a constant. Training reparameterizes a posterior draw using the known target. At inference, each direction is decoded from an independent \emph{prior} draw given $c_a$. Deterministic regression minimizes $1-f(c)^\top v$ for unit $f$. Its noise control takes $\unit(f(c)+\sigma\epsilon_s)$, $\epsilon_s\sim\mathcal N(0,I)$, with validation-selected $\sigma$.
+
+\paragraph{Discrete latent.}
+A mixture density network~\cite{mdn} with two 192-unit hidden layers predicts $K$ unit means $\mu_j(c)$ and categorical weights $\pi_j(c)$ via softmax. For each target, training minimizes the negative log of the exact marginal density on the sphere. At inference we evaluate
+\begin{equation}
+ p(v\mid c)=C_D(\kappa)\sum_{j=1}^{K}\pi_j(c)\exp\{\kappa\mu_j(c)^\top v\},
+ \qquad q_{\rm mix}(i)=\kappa^{-1}\log\sum_{j=1}^K\pi_j(c_a)e^{\kappa\mu_j(c_a)^\top v_i}.
+ \label{eq:mix}
+\end{equation}
+The sum gives each component a vote weighted by its conditional probability. Scoring uses all components and needs only the first-token teacher pass for candidate generation. A separate discrete baseline takes one additional teacher step, enumerates valid second tokens, and scores each item by its two-token log probability plus four times its cosine with a $d_2$-conditioned projection.
+
+\paragraph{Retrieval and verification.}
+(1) Encode $U$ and admit the $k$ most probable first-token groups. (2) For sampled or deterministic directions, retrieve the top $R=64$ exact inner products per direction within each group and union the item IDs. Score each candidate by $\log p_T(a\mid U)+4\max_s u_{a,s}^\top v_i$. The mixture instead scores \emph{every} indexed item in each admitted group using $\log p_T(a\mid U)+4q_{\rm mix}(i)$. Its matched deterministic comparator uses the same exhaustive search with a single cosine. (3) Keep the top $M$ distinct items, breaking score ties by item ID. (4) Rerank by the frozen four-token score $\sum_{t=1}^4\log p_T(d_t(i)\mid U,d_{<t}(i))$ and return ten items.
+
+\paragraph{Why cosine and ranking can diverge.}
+For unit $f$, $\E[f^\top V\mid c]\leq\|\E[V\mid c]\|_2$ by Cauchy--Schwarz, with equality along the nonzero conditional mean. This bound concerns expected cosine. Even a perfect mean predictor can rank a distractor first. Likewise a larger set of draws can raise both the target's best cosine and the scores of competing items. Selection depends on the target's rank under those scores.
+
+\newpage
+\section{When can another direction change the recommendation?}
+Consider a fixed user and the target's first-token group. Suppose one prior draw has probability $p$ of falling in a region from which the target enters a per-direction neighbor list. With conditionally independent draws and a fixed bank, the probability of seeing this region at least once is $1-(1-p)^S$. This predicts diminishing returns as $S$ grows. It also explains why the best of several predicted directions can be close to a held-out target even when a single draw is unreliable. The calculation ends at the union of neighbor lists. It does not describe which $M$ items will survive the shared budget.
+
+\paragraph{Competition after sampling.}
+Let $C_S$ denote the pooled candidates and let $a_i(S)$ be item $i$'s first-stage score. For items in the pool write $j\succ_S i$ when $j$ has a higher score or wins the item-ID tie break. Given the target $y$, its shortlist hit is exactly
+\begin{equation}
+ H_M(y;S)=
+ \mathbf 1\{y\in C_S\}\,
+ \mathbf 1\!\left\{\sum_{j\in C_S\setminus\{y\}}\mathbf 1\{j\succ_S y\}<M\right\}.
+ \label{eq:competition}
+\end{equation}
+Under nested draws, increasing $S$ only enlarges the union and can only raise a given item's maximum score. Union membership is therefore monotone for nested draws. Shortlist membership need not be monotone: a new direction can admit the target, lift a competitor above it, or do both. This distinction motivates recording cosine, reciprocal rank, and actual shortlist hits. MRR averages $1/r$ for the target rank $r$, so an improvement from second to first place matters much more than one from fiftieth to forty-ninth.
+
+\paragraph{Where the budget is spent.}
+Let $A$ be the event that the target has a bank entry and passes the first-token gate, $B$ the event that it enters the shortlist, and $F$ the event that it finishes in the top ten. For the retrieve-then-verify methods, $F\subseteq B\subseteq A$. When the conditional probabilities are defined,
+\begin{equation}
+ \Pr(F)=\Pr(A)\Pr(B\mid A)\Pr(F\mid B).
+ \label{eq:stages}
+\end{equation}
+Widening the gate changes both the eligible population and the competitors. Improving a projector can raise $\Pr(B\mid A)$ while lowering $\Pr(F\mid B)$ if the additional items receive weak verifier scores. The latter is an aggregate conditional rate; it need not measure a change in the verifier itself. Direct beam bypasses this shortlist, so its quality is compared on the common final outcome $F$ as a top-ten hit.
+
+\paragraph{Cost of the two scoring rules.}
+For a history whose admitted groups contain $n$ prototypes of dimension $D$, exact inner products cost order $SDn$ for $S$ sampled directions, before top-$R$ selection, deduplication and verification. The exhaustive mixture uses order $KDn$ for $K$ components plus their log-sum-exp reduction. Both methods then score up to $M$ complete IDs. A two-step teacher prior spends additional autoregressive work to select items using $d_2$. These counts describe different work that can be batched; hardware, group sizes and the implementation determine wall-clock latency.
+
+\paragraph{An observable consequence.}
+Holding $k$ fixed lets us attribute a change in shortlist hits to within-gate selection, because the eligible targets stay fixed. Holding the candidate pool and gate-score weight fixed lets us compare the two learned item scores. These are different controls. The experiments therefore compare the CVAE to deterministic and Gaussian directions under the same top-$R$ procedure, and compare the mixture to deterministic scores over every admitted prototype.
+
+
+\newpage
+\section{Controlled synthetic experiment}
+Each context identifies one of eight groups and contains two continuous features. One feature determines the probabilities of four target modes in the multimodal cases. The orthogonal bank contains 32 orthonormal directions. In the overlap bank the four targets in a group share a central direction; 16 additional distractors per group lie around that center. Reducing their spread moves them closer to it. We retrieve four items from the entire uncentered 32-dimensional bank with exact search. This experiment has no user histories, first-token gate, or verifier.
+
+The three-run midterm overlap experiment gave 27.31\% deterministic and 45.02\% CVAE Recall@4; the CVAE's across-run standard deviation was 12.03 points. The follow-up reimplements the protocol with ten seeds, selects CVAE checkpoints only after KL warm-up, sharpens the context-dependent mode probabilities, and varies distractor spread around newly constructed group centers. For each run, 4,096 training, 1,024 validation and 2,048 test contexts are drawn. Models train for 40 epochs, and validation Recall@4 selects checkpoints and noise scales. The table compares models within the follow-up rather than pooling the two protocols.
+
+\begin{table}[h!]\centering\small
+\caption{Synthetic Recall@4 (\%). The noise and CVAE columns use four draws. The last column is CVAE minus deterministic in points, with a paired 95\% $t$ interval over ten runs on a fixed bank for each geometry.}
+\label{tab:synth}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Target geometry & Deterministic & Gaussian & CVAE & Difference [95\% interval]\\\midrule
+Single mode &100.00&100.00&100.00&0.00 [0.00, 0.00]\\
+Orthogonal modes &99.82&99.80&96.69&$-3.13$ [$-3.44$, $-2.83$]\\
+Overlap, spread 0.15 &86.77&86.77&92.23&$+5.46$ [4.71, 6.20]\\
+Overlap, spread 0.10 &69.23&69.14&85.36&$+16.13$ [14.99, 17.26]\\
+Overlap, spread 0.05 &58.09&58.06&76.22&$+18.13$ [15.57, 20.69]\\\bottomrule
+\end{tabular}\end{table}
+
+At spread 0.05, using the \emph{known} conditional mean retrieves the target only 55.95\% of the time. Knowing the correct mean therefore leaves substantial room for improvement under this ranking rule. Orthogonal modes provide the complementary case: a four-item budget can already cover the plausible alternatives using one direction. Gaussian perturbations yield essentially the same coverage as regression throughout. The advantage of learned sampling depends on where the competing items lie.
+
+\section{Real recommendation on Amazon Instruments}
+\paragraph{Data, teacher and evaluation.}
+We use the Instruments interactions and four-token catalog mapping distributed by LC-Rec~\cite{lcrec}. The archive has 24,772 users, 9,922 items and 206,153 events. We reserve each user's last event for test and penultimate event for validation. Earlier events give 131,837 training pairs with nonempty histories. A locally trained 48-dimensional teacher combines a recency-weighted history representation with the most recent item, then decodes the ID autoregressively with GRU updates and catalog-valid prefix masks. Beam width is 20. We select the teacher by validation NDCG@10 and freeze it. This is a small-backbone test of the proposed interface; the released LC-Rec language model and the midterm's proposed TIGER backbone were outside the experiment.
+
+We evaluate on fixed panels of 2,048 validation and 4,096 test users, with three projector seeds (11, 22, 33) sharing the teacher. Projectors train for 12 epochs. The primary CVAE ramps $\beta$ to 1 over four epochs. Validation Recall@300 selects among epochs 4, 8 and 12. The bank contains 9,891 usable prototypes. Stage-1 Recall@$M$ counts users whose actual next item enters the shortlist; Recall@10 counts users whose item is in the final ten. Both divide by \emph{all} test users, including cold-item and gate misses. Within-group diagnostics condition separately on the true first token and the 4,084 test targets with a prototype.
+
+\newpage
+\subsection{Which model finds the next item?}
+With $k=8$ admitted groups and a budget of $M=300$ items, gate probability alone reaches 19.19\% Recall@300 (within-group score ties use item ID). The original deterministic projector reaches 21.04\%, Gaussian $S=4$ reaches 21.01\%, and CVAE $S=4$ reaches 20.04\%. The CVAE--deterministic difference is $-1.00$ points (paired user-bootstrap 95\% interval $[-1.60,-0.41]$, averaging each user's paired outcomes across seeds). In a separate sweep the CVAE underperforms deterministic projection in all six combinations of $k\in\{8,32\}$ and $M\in\{50,100,300\}$.
+
+\begin{figure}[h!]\centering
+\includegraphics[width=\linewidth]{fig_analysis.pdf}
+\caption{Instruments follow-up. Left: shortlist recall at two budgets; deterministic and Gaussian bars use the $R=64$ diagnostic sweep. The exhaustive deterministic control for the mixture appears in Table~\ref{tab:main}. Middle: decreasing $\beta$ improves posterior reconstruction rank while lowering prior-sampled candidate recall. Right: sampling raises target cosine considerably more than it raises within-group mean reciprocal rank (MRR). The dashed line approximates the two deterministic reference values.}
+\label{fig:diag}
+\end{figure}
+
+\paragraph{What the continuous latent learned.}
+At $\beta=1$, the mean KL is 2.12 nats and all eight latent coordinates have posterior-mean variance above 0.01. Giving the recognition network the true target yields 82.7\% within-group top-ten hits, versus 39.1\% for regression. Thus complete posterior collapse is a poor explanation for this setting. With context alone, increasing $S$ from 1 to 32 raises best target cosine from 0.167 to 0.480, but MRR moves from 0.182 to 0.228, near the deterministic 0.226. A closer sample is of limited use if competitors also score highly. The $\beta$ sweep makes the distinction sharper: prior-sampled Recall@300 is 19.08\% at $\beta=0.1$, 20.12\% at 1, and 21.21\% at 10, where the measured KL rounds to zero. The learned prior exceeds the standard normal prior at both matched weights tested ($0.3$ and 1).
+
+\paragraph{What changes with discrete alternatives.}
+Within a first-token group, second tokens almost identify items (median 49 indexed items and 40 distinct second tokens across groups). Supplying the true $d_2$ increases within-group top-ten hits to 93.0\%; this oracle measures information available after revealing part of the answer. The vMF mixture instead predicts directions and weights from context. Among $K\in\{8,16,32,64\}$, 64 has the highest observed validation Recall@300 on seed 11. At the default budget its three candidate-recall gains over exhaustive regression are 2.66, 2.54 and 2.17 points. Within-group MRR rises from 0.226 to 0.247. Component assignments have normalized mutual information 0.916 with $d_2$, versus 0.655 after within-group permutation. The high permutation baseline and the near item-level granularity of $d_2$ qualify any semantic interpretation.
+
+The mixture's 23.01\% and explicit $d_2$ enumeration's 22.95\% are close at the default budget. At $k=32,M=100$, enumeration reaches 19.25\%, versus 15.35\% for the mixture and 14.53\% for exhaustive regression. This change of ordering matters when a verifier can afford only a short list.
+
+\newpage
+\subsection{Separating gate width, shortlist size and second-token information}
+A wider first-token gate can rescue targets assigned low probability by the teacher. It also admits more groups whose items compete for the same $M$ places. Table~\ref{tab:grid} varies both budgets. For a fixed gate, larger $M$ increases coverage as expected. At $M=50$, widening the gate from eight to 32 groups moves deterministic recall by less than one point. At $M=300$ the same change adds nearly four points. The true-prototype oracle shows how much of the extra eligible population \emph{could} be recovered with privileged target information.
+
+\begin{table}[h!]\centering\small
+\caption{Instruments diagnostic grid. Entries are Stage-1 Recall@$M$ (\%) on the test panel. Gaussian and CVAE use $S=4$. The oracle queries with the true target prototype. Its values describe this search procedure with target information. The grid uses separate sampling draws from the primary evaluation.}
+\label{tab:grid}
+\begin{tabular}{@{}rrrrrrr@{}}\toprule
+Gate $k$ & Budget $M$ & Gate only & Deterministic & Gaussian & CVAE & Oracle\\\midrule
+8 & 50 & 7.89 & 10.10 & 10.08 & 9.73 & 33.72\\
+8 & 100 & 11.06 & 13.20 & 13.12 & 12.24 & 33.89\\
+8 & 300 & 19.19 & 21.04 & 21.05 & 20.04 & 33.91\\
+32 & 50 & 7.89 & 10.81 & 10.73 & 9.85 & 62.92\\
+32 & 100 & 11.06 & 14.75 & 14.51 & 13.15 & 64.33\\
+32 & 300 & 19.19 & 24.80 & 24.48 & 22.49 & 64.67\\
+\bottomrule\end{tabular}
+\end{table}
+
+The gate-only control orders groups by first-token probability and breaks ties within a group by item ID. Its recall stays fixed as $k$ grows at each of the three shortlist sizes. Consequently, admitting more groups by itself says little about how many of their items take a place in the final shortlist. The oracle's score at $k=32$ rises from 62.92\% at $M=50$ to 64.67\% at $M=300$; the deterministic scores for the same two settings are 10.81\% and 24.80\%. The gap includes the advantage of knowing which item to query and cannot be interpreted as an attainable gain from increasing model capacity.
+
+\paragraph{Does the second teacher step help without another projector?}
+A two-step prior ranks by $\log p_T(d_1\mid U)+\log p_T(d_2\mid U,d_1)$. At $k=8,M=300$, this alone gives 21.46\% recall. Adding a projection conditioned on the enumerated second token raises it to 22.95\%. With $k=32,M=100$ the corresponding values are 15.41\% and 19.25\%. Conditioning affects both the priority assigned to a prefix and the direction used within it. Separating these controls avoids crediting the projector for all the information supplied by another teacher step.
+
+\paragraph{What the mixture comparison isolates.}
+With the same exhaustive candidate pool, $K=1$ in Eq.~\eqref{eq:mix} reduces the item term to a single cosine. The reported deterministic control uses this scoring rule with the original regression network. Thus the difference isolates a change in the learned score under identical search, while retaining differences in parameter count and training objective. The seed-11 validation Recall@300 values for $K=8,16,32,64$ are 24.61\%, 25.49\%, 26.17\% and 26.61\%. Selecting the largest tested model leaves open whether improvement saturates and how the cost grows. The per-seed test gains reported above apply to the selected model and the default budget.
+
+
+\newpage
+\subsection{What reaches the final ten, and at what cost?}
+\begin{table}[h!]\centering\small
+\caption{Instruments, $k=8$, $M=300$. Accuracy uses the primary evaluation for beam and $R=64$ projectors, and the follow-up runs for exhaustive scoring and $d_2$. Latency is the independent Linux benchmark, in ms per batch of eight. A dash denotes an inapplicable metric or an unmeasured runtime.}
+\label{tab:main}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+& Stage-1 & Final & Final & Median & Relative\\
+Method & Recall@300 (\%) & Recall@10 (\%) & NDCG@10 (\%) & ms & to beam\\\midrule
+Direct beam (width 20)& --- &8.72&6.41&3.12&$1.00\times$\\
+Deterministic ($R=64$)&21.04&8.14&6.18&9.18&$2.94\times$\\
+Gaussian ($S=4$)&21.01&8.16&6.18&11.19&$3.58\times$\\
+CVAE ($S=4$)&20.04&8.08&6.15&11.47&$3.67\times$\\
+$d_2$ enumeration&22.95&8.13&6.17&15.76&$5.05\times$\\\midrule
+Deterministic (exhaustive)&20.55&8.19&6.19&---&---\\
+vMF mixture ($K=64$)&\textbf{23.01}&8.10&6.17&---&---\\\bottomrule
+\end{tabular}\end{table}
+
+The mixture adds 2.46 points of candidate recall over its matched baseline. After the same teacher scores all 300 candidates, the corresponding final figures are 8.10\% and 8.19\%. An added target helps Recall@10 only if its full ID score survives competition from the other shortlisted items. Conversely, a change of shortlist can also remove an item the verifier would have ranked highly. Pooling equally sized seed panels in Eq.~\eqref{eq:stages}, the mixture retrieves 67.84\% of eligible targets, versus 60.60\% for exhaustive regression. Among retrieved targets, 35.20\% reach the final ten for the mixture, versus 39.84\% for regression. These conditional fractions have different denominators because the two methods retrieve different items. Differences of a few tenths of a point in overall final recall here are descriptive; a paired user-level comparison is needed to quantify their uncertainty for the mixture.
+
+\paragraph{The first token removes candidates before projection.}
+At $k=8$, only 1,389 of 4,096 next items (33.91\%) both have a usable prototype and pass the gate. At $k=32$, 2,649 targets (64.67\%) pass both checks. These are empirical ceilings for the fixed bank and panel. Beam overlap measures something different: at the same budget, deterministic shortlists contain 71.0\% of beam's top-ten items on average; CVAE shortlists contain 66.9\%, and $d_2$ enumeration contains 75.9\%. At $k=32,M=300$, deterministic projection reaches 8.98\% final Recall@10, enumeration 8.91\%, and the mixture 8.69\%, versus 8.72\% for width-20 beam. Beam is itself an approximate search. These point estimates do not establish a significant advantage over it.
+
+\paragraph{End-to-end latency.}
+The Linux CPU benchmark times 192 fixed histories in batches of eight over two rounds after warm-up, interleaving methods and including encoding, candidate generation and final scoring. Beam is fastest among the timed methods in Table~\ref{tab:main}. The mixture saves the extra teacher decoding step used by $d_2$ enumeration but scores 64 components per admitted item. Its total latency has yet to be measured. The midterm's 25,000-vector synthetic microbenchmark timed only retrieval; it cannot supply the missing end-to-end measurement.
+
+\paragraph{Timing uncertainty and portability.}
+Each method contributes 48 timed batches. Beam's 95th-percentile batch time is 4.69\,ms, compared with 12.25\,ms for deterministic search, 14.51\,ms for the four-draw CVAE and 19.76\,ms for enumeration. These empirical percentiles reflect repeated warm batches on a single machine. They omit queueing, cold starts and concurrent traffic. In particular, a median measured on the Mac and a median measured on Linux cannot be combined into a speed ratio. A useful speed comparison for the mixture would time its exhaustive deterministic control and beam in the same interleaved run, with identical histories and batch sizes.
+\newpage
+\section{Paired outcomes, uncertainty and limits of transfer}
+The same held-out user can be an easy hit for every method, or a miss for every method because the gate excludes the target. Pairing removes these shared outcomes from comparisons of candidate selectors. For user $u$ and seed $s$, define $d_{us}=H^A_{us}-H^B_{us}$ for a chosen hit metric. We compute $\bar d_u$ across the three seeds, then resample the 4,096 users with replacement 3,000 times. Each resampled mean retains all three observations for every selected user. Table~\ref{tab:paired} reports percentile intervals from the primary evaluation. They condition on the fitted teacher, projectors and inference draws.
+
+\begin{table}[h!]\centering\small
+\caption{Paired differences on Instruments at $k=8,M=300$ (percentage points, 95\% user-bootstrap intervals). A positive difference favors the first method. All rows use the original per-direction retrieval runs.}
+\label{tab:paired}
+\begin{tabular}{@{}lrr@{}}\toprule
+Comparison & Stage-1 Recall@300 & Final Recall@10\\\midrule
+CVAE $S=4$ minus deterministic & $-1.00$ [$-1.60, -0.41$] & $-0.06$ [$-0.22, +0.11$]\\
+CVAE $S=4$ minus Gaussian $S=4$ & $-0.97$ [$-1.52, -0.43$] & $-0.08$ [$-0.24, +0.07$]\\
+Gaussian $S=4$ minus deterministic & $-0.03$ [$-0.22, +0.16$] & $+0.02$ [$-0.02, +0.08$]\\
+CVAE $S=8$ minus CVAE $S=1$ & $+1.56$ [$+0.94, +2.20$] & $+0.27$ [$+0.02, +0.51$]\\
+\bottomrule\end{tabular}
+\end{table}
+
+For seeds 11, 22 and 33, CVAE $S=4$ retrieves 113, 102 and 119 targets missed by the deterministic run, respectively. In the other direction it loses 150, 158 and 149 targets. The net shortfall explains the primary candidate-recall difference. It also shows why extra directions can benefit some users even while reducing aggregate coverage. Before truncation, the CVAE proposes an average of 771 distinct candidates versus 524 for Gaussian noise at the same $S$. Both methods still have to spend 300 slots. Pool size alone cannot distinguish relevant additions from competitors.
+
+The paired interval for CVAE versus deterministic at Stage 1 lies below zero, whereas the corresponding final-hit interval spans zero. Sampling more directions can nevertheless improve the CVAE relative to its own one-draw baseline. These findings answer different questions about the reference system. For vMF, the stored results give matched per-seed aggregates. They establish that each of three fitted mixtures gained candidate recall; they do not supply paired per-user intervals for that difference. The 4,096 users are shared across seeds, and the three fits share a single teacher.
+
+\section{Discussion}
+The synthetic results identify a regime where predicting several directions helps even against an oracle conditional mean. On real interactions, the CVAE posterior encodes useful distinctions that a few prior draws rarely recover. The discrete mixture makes those distinctions more useful for a fixed shortlist. Its success is conditional on the scoring rule and candidate budget, and its larger network leaves model capacity as a competing explanation. A capacity-matched single-component ablation and batch-matched mixture timing would isolate the modeling gain and its cost. Our evidence concerns one category, one frozen small teacher, returning users, and exact group search. The published ID mapping is an external input whose training-only construction we could not verify. For this system, our clearest gain is in which items reach the verifier; improving the ten items returned to the user remains open.
+
+\clearpage
+\begin{thebibliography}{6}
+\bibitem{tiger} S. Rajput et al. Recommender systems with generative retrieval. \emph{NeurIPS}, 2023. \url{https://arxiv.org/abs/2305.05065}
+\bibitem{midterm} Z. Guo, Y. Wang, and M. Sun. Generative Latent Projection for Fast Retrieve-then-Verify Recommendation. ECE 285 project midterm report, UC San Diego, 2026.
+\bibitem{vae} D. P. Kingma and M. Welling. Auto-encoding variational Bayes. \emph{ICLR}, 2014. \url{https://arxiv.org/abs/1312.6114}
+\bibitem{cvae} K. Sohn, H. Lee, and X. Yan. Learning structured output representation using deep conditional generative models. \emph{NeurIPS}, 2015.
+\bibitem{mdn} C. M. Bishop. Mixture density networks. Technical Report NCRG/94/004, Aston University, 1994.
+\bibitem{lcrec} B. Zheng, Y. Hou, H. Lu, Y. Chen, W. X. Zhao, M. Chen, and J.-R. Wen. Adapting large language models by integrating collaborative semantics for recommendation. \emph{ICDE}, 2024. Data release: \url{https://github.com/RUCAIBox/LC-Rec}
+\end{thebibliography}
+\paragraph{Experiment artifacts.}
+The team repository records model training, retrieval, fixed panels and per-seed results. The
+\href{https://github.com/ztguo715/ECE285-GenRec/tree/30e707cbd4274c499f738c1015b5fc9cdba982f2/project/final}{\texttt{project/final} snapshot at \texttt{30e707c}}
+contains the primary metrics in \texttt{results/summary.json}. The
+\href{https://github.com/ztguo715/ECE285-GenRec/tree/30e707cbd4274c499f738c1015b5fc9cdba982f2/project/final/diagnostics/results}{diagnostic results}
+contain the synthetic runs, latent and gate analyses, \texttt{mdn.json} (exhaustive control), \texttt{mdn\_k64.json} (mixture), and \texttt{timing\_with\_d2.json} (Linux latency). Figure~\ref{fig:diag} is the archived vector graphic from this snapshot.
+The Instruments experiments use the locally trained teacher. Course-staff approval for any separate reuse of prior coursework artifacts remains unconfirmed.
+\end{document}
