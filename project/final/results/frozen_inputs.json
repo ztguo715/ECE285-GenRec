@@ -1,0 +1,13 @@
+{
+  "data/Instruments.zip": "96aad0cf1496a8ffef31bf1ca3a0d1033ca49473dff46b2c2dc27763224f9453",
+  "results/panels.npz": "26808f983097b4137c848c97594e4eae4ea7d742803c06e4aebc69a79437ec17",
+  "results/teacher.pt": "a2614be907ff28ee80a7415d7b3a70420dcae724c2a027a3631ce9f3d981945d",
+  "results/bank.pt": "75546c841b247ba339787cc4547d99c9143b457ea2897185db22d0890f796a38",
+  "results/projection_history.json": "ccc88b6d5e28cbe519e64e57777100e66dcd721bef61dcdc49d6fdf4efd39359",
+  "results/det_11.pt": "621f1620b9b988acfc0f01fd837d8b6da9a889880ba2d0111fb0e753d8f78c0d",
+  "results/cvae_11.pt": "db88515879e35637b5d4afaa6f2c5971c52f78f80c2b083ac2516dce273f01d8",
+  "results/det_22.pt": "6f8c6af0861747ac662ec8cee7c3dbce092e1d61f3d6a351078440507b3d1ab2",
+  "results/cvae_22.pt": "fada05f6e858657b9679324098e6a268d94da1c756f70275d8509e69e4ce0e90",
+  "results/det_33.pt": "ee725d5ec322defc5f49ff40e8f41e60e27deae68d85b44e84d2b5720a6ed624",
+  "results/cvae_33.pt": "e27e6795a7593550e50aea486feecf317588f318a5e12e476f152cbb417961d1"
+}

@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this code or its results, please cite the ECE 285 final report."
+title: "Generative Latent Projection for Retrieve-then-Verify Recommendation"
+type: software
+authors:
+  - family-names: Guo
+    given-names: Zitian
+    email: zig005@ucsd.edu
+  - family-names: Wang
+    given-names: Yixian
+    email: yiw257@ucsd.edu
+  - family-names: Sun
+    given-names: Minghong
+    email: mis039@ucsd.edu
+repository-code: "https://github.com/ztguo715/ECE285-GenRec"
+license: MIT
+date-released: 2026-12-03
+
